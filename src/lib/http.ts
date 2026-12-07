@@ -11,8 +11,11 @@ export async function session() {
   return createHash('sha256').update(token).digest('hex');
 }
 export async function body(request: Request) {
-  const origin = request.headers.get('origin');
-  if (!origin || new URL(origin).host !== new URL(process.env.URL || request.url).host) throw new AppError('Open het formulier opnieuw via de uitnodigingslink.', 403);
+  // Everyone who opens the site (main URL, branch URL or custom domain) may add a dish.
+  // No Origin/host comparison: on Netlify the runtime URL differs from the public
+  // address, which made every browser request fail with 403. Requiring a JSON body
+  // still blocks cross-site form posts, because browsers must preflight
+  // cross-origin JSON requests and this API never grants CORS.
   if (!request.headers.get('content-type')?.includes('application/json')) throw new AppError('Ongeldig formulier.');
   const raw = await request.text();
   if (raw.length > 12000) throw new AppError('Het formulier is te groot.', 413);
